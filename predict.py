@@ -1,11 +1,15 @@
+"""
+Script Prediksi Nilai Pasar Pemain Sepak Bola (Versi Interaktif)
+Project: Random Forest + Genetic Algorithm
+"""
+
 import joblib
 import numpy as np
 import pandas as pd
-import argparse
 import os
 
 # ==================================================
-# Load Model Terbaik
+# Load Model
 # ==================================================
 MODEL_PATH = "models/rf_ga_best_model.joblib"
 
@@ -14,7 +18,6 @@ if not os.path.exists(MODEL_PATH):
 
 model = joblib.load(MODEL_PATH)
 
-# Urutan fitur harus sama persis dengan saat training
 FEATURE_ORDER = [
     "Age", "Gls", "Ast", "xG", "xA", "SCA", "PrgP",
     "Pos_DF,FW", "Pos_DF,MF", "Pos_FW", "Pos_FW,DF",
@@ -24,114 +27,144 @@ FEATURE_ORDER = [
 ]
 
 
+def get_float(prompt, default=0.0):
+    while True:
+        nilai = input(f"{prompt} (default={default}): ").strip()
+        if nilai == "":
+            return default
+        try:
+            return float(nilai)
+        except ValueError:
+            print("  → Masukkan angka yang valid!")
+
+
 def predict_market_value(data: dict) -> float:
-    """
-    Memprediksi nilai pasar pemain dalam Euro.
-    
-    Parameters
-    ----------
-    data : dict
-        Dictionary berisi nilai fitur pemain.
-        
-    Returns
-    -------
-    float
-        Estimasi nilai pasar dalam Euro.
-    """
-    # Buat DataFrame dengan urutan kolom yang benar
     df = pd.DataFrame([data], columns=FEATURE_ORDER)
-    
-    # Prediksi dalam skala log
     pred_log = model.predict(df)[0]
-    
-    # Inverse transform ke skala Euro
-    pred_euro = np.expm1(pred_log)
-    
-    return pred_euro
+    return np.expm1(pred_log)
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Prediksi Nilai Pasar Pemain Sepak Bola menggunakan Random Forest + GA"
-    )
-    
-    # Fitur numerik
-    parser.add_argument("--age", type=float, required=True, help="Usia pemain")
-    parser.add_argument("--gls", type=float, default=0, help="Jumlah gol")
-    parser.add_argument("--ast", type=float, default=0, help="Jumlah assist")
-    parser.add_argument("--xg", type=float, default=0, help="Expected Goals")
-    parser.add_argument("--xa", type=float, default=0, help="Expected Assists")
-    parser.add_argument("--sca", type=float, default=0, help="Shot-Creating Actions")
-    parser.add_argument("--prgp", type=float, default=0, help="Progressive Passes")
-    
-    # Posisi (pilih salah satu)
-    parser.add_argument("--pos", type=str, default="MF",
-                        choices=["DF", "MF", "FW", "DF,MF", "MF,DF", "FW,MF", "MF,FW", "DF,FW", "FW,DF"],
-                        help="Posisi pemain")
-    
-    # Liga
-    parser.add_argument("--liga", type=str, default="other",
-                        choices=["Premier League", "La Liga", "Serie A", "Ligue 1", "other"],
-                        help="Liga tempat pemain bermain")
-    
-    args = parser.parse_args()
-    
-    # One-hot encoding posisi
+    print("\n" + "="*60)
+    print("   PREDIKSI NILAI PASAR PEMAIN SEPAK BOLA")
+    print("   Model: Random Forest + Genetic Algorithm")
+    print("="*60)
+    print("\nSilakan isi data pemain di bawah ini.")
+    print("(Tekan Enter untuk memakai nilai default)\n")
+
+    # --- Input Data ---
+    age = get_float("1. Usia pemain", 24)
+    gls = get_float("2. Jumlah Gol (Gls)", 0)
+    ast = get_float("3. Jumlah Assist (Ast)", 0)
+    xg  = get_float("4. Expected Goals (xG)", 0)
+    xa  = get_float("5. Expected Assists (xA)", 0)
+    sca = get_float("6. Shot-Creating Actions (SCA)", 0)
+    prgp = get_float("7. Progressive Passes (PrgP)", 0)
+
+    print("\n8. Pilih Posisi Pemain:")
+    print("   1. Defender (DF)")
+    print("   2. Midfielder (MF)")
+    print("   3. Forward (FW)")
+    print("   4. DF,MF / MF,DF")
+    print("   5. FW,MF / MF,FW")
+    pos_choice = input("   Pilihan (1-5, default=2): ").strip() or "2"
+
+    pos_map = {
+        "1": "DF",
+        "2": "MF",
+        "3": "FW",
+        "4": "DF,MF",
+        "5": "FW,MF"
+    }
+    pos = pos_map.get(pos_choice, "MF")
+
+    print("\n9. Pilih Liga:")
+    print("   1. Premier League (Inggris)")
+    print("   2. La Liga (Spanyol)")
+    print("   3. Serie A (Italia)")
+    print("   4. Bundesliga (Jerman)")
+    print("   5. Ligue 1 (Prancis)")
+    liga_choice = input("   Pilihan (1-5, default=1): ").strip() or "1"
+
+    liga_map = {
+        "1": "Premier League",
+        "2": "La Liga",
+        "3": "Serie A",
+        "4": "Bundesliga",
+        "5": "Ligue 1"
+    }
+    liga = liga_map.get(liga_choice, "Premier League")
+
+    # --- One-hot Encoding Posisi ---
     pos_features = {
         "Pos_DF,FW": 0, "Pos_DF,MF": 0, "Pos_FW": 0, "Pos_FW,DF": 0,
         "Pos_FW,MF": 0, "Pos_MF": 0, "Pos_MF,DF": 0, "Pos_MF,FW": 0
     }
-    pos_map = {
-        "DF,FW": "Pos_DF,FW", "DF,MF": "Pos_DF,MF", "FW": "Pos_FW",
-        "FW,DF": "Pos_FW,DF", "FW,MF": "Pos_FW,MF", "MF": "Pos_MF",
-        "MF,DF": "Pos_MF,DF", "MF,FW": "Pos_MF,FW"
-    }
-    if args.pos in pos_map:
-        pos_features[pos_map[args.pos]] = 1
-    
-    # One-hot encoding liga
+
+    if pos == "MF":
+        pos_features["Pos_MF"] = 1
+    elif pos == "FW":
+        pos_features["Pos_FW"] = 1
+    elif pos in ["DF,MF", "MF,DF"]:
+        pos_features["Pos_DF,MF"] = 1
+    elif pos in ["FW,MF", "MF,FW"]:
+        pos_features["Pos_FW,MF"] = 1
+    # DF murni → semua 0 (karena drop_first)
+
+    # --- One-hot Encoding Liga ---
+    # Catatan: Bundesliga adalah kategori baseline (semua 0)
     liga_features = {
         "Comp_eng Premier League": 0,
         "Comp_es La Liga": 0,
         "Comp_fr Ligue 1": 0,
         "Comp_it Serie A": 0
     }
-    liga_map = {
-        "Premier League": "Comp_eng Premier League",
-        "La Liga": "Comp_es La Liga",
-        "Ligue 1": "Comp_fr Ligue 1",
-        "Serie A": "Comp_it Serie A"
-    }
-    if args.liga in liga_map:
-        liga_features[liga_map[args.liga]] = 1
-    
-    # Gabungkan semua fitur
+
+    if liga == "Premier League":
+        liga_features["Comp_eng Premier League"] = 1
+    elif liga == "La Liga":
+        liga_features["Comp_es La Liga"] = 1
+    elif liga == "Ligue 1":
+        liga_features["Comp_fr Ligue 1"] = 1
+    elif liga == "Serie A":
+        liga_features["Comp_it Serie A"] = 1
+    # Bundesliga → semua tetap 0
+
     input_data = {
-        "Age": args.age,
-        "Gls": args.gls,
-        "Ast": args.ast,
-        "xG": args.xg,
-        "xA": args.xa,
-        "SCA": args.sca,
-        "PrgP": args.prgp,
+        "Age": age,
+        "Gls": gls,
+        "Ast": ast,
+        "xG": xg,
+        "xA": xa,
+        "SCA": sca,
+        "PrgP": prgp,
         **pos_features,
         **liga_features
     }
-    
-    # Prediksi
+
+    # --- Prediksi ---
     hasil = predict_market_value(input_data)
-    
-    print("\n" + "="*50)
-    print("       HASIL PREDIKSI NILAI PASAR PEMAIN")
-    print("="*50)
-    print(f"Usia              : {args.age}")
-    print(f"Posisi            : {args.pos}")
-    print(f"Liga              : {args.liga}")
-    print(f"SCA               : {args.sca}")
-    print(f"Progressive Pass  : {args.prgp}")
-    print("-"*50)
-    print(f"Estimasi Nilai Pasar : € {hasil:,.0f}")
-    print("="*50 + "\n")
+
+    # --- Tampilkan Hasil ---
+    print("\n" + "="*60)
+    print("           HASIL PREDIKSI NILAI PASAR")
+    print("="*60)
+    print(f" Usia pemain          : {age} tahun")
+    print(f" Posisi               : {pos}")
+    print(f" Liga                 : {liga}")
+    print(f" Gol / Assist         : {gls} / {ast}")
+    print(f" xG / xA              : {xg} / {xa}")
+    print(f" SCA                  : {sca}")
+    print(f" Progressive Passes   : {prgp}")
+    print("-"*60)
+    print(f" ESTIMASI NILAI PASAR : € {hasil:,.0f}")
+    print("="*60)
+
+    print("\nCatatan:")
+    print("- Model dilatih menggunakan data musim 2024/2025")
+    print("- Fitur paling berpengaruh: Usia, SCA, dan Progressive Passes")
+    print("- Hasil merupakan estimasi berdasarkan statistik kinerja")
+    print()
 
 
 if __name__ == "__main__":
