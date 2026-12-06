@@ -16,7 +16,7 @@ Proyek Tugas Akhir untuk mengestimasi nilai pasar (market value) pemain sepak bo
 | Random Forest Default    | 0.4583 | € 13.797.607,78  |
 | Random Forest + GA       | **0.4824** | **€ 13.487.799,54** |
 
-- Paired T-test: **p-value = 0.5312** (tidak signifikan secara statistik)
+- Paired T-test: **p value = 0.5312** (tidak signifikan secara statistik)
 - Fitur paling berpengaruh: **Age**, **SCA**, **Progressive Passes (PrgP)**
 
 ---
