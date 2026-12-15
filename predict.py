@@ -18,12 +18,11 @@ if not os.path.exists(MODEL_PATH):
 
 model = joblib.load(MODEL_PATH)
 
+# Urutan 16 fitur persis seperti X_train pada 2_pemodelan.ipynb
 FEATURE_ORDER = [
     "Age", "Gls", "Ast", "xG", "xA", "SCA", "PrgP",
-    "Pos_DF,FW", "Pos_DF,MF", "Pos_FW", "Pos_FW,DF",
-    "Pos_FW,MF", "Pos_MF", "Pos_MF,DF", "Pos_MF,FW",
-    "Comp_eng Premier League", "Comp_es La Liga",
-    "Comp_fr Ligue 1", "Comp_it Serie A"
+    "Pos_DF", "Pos_DF,FW", "Pos_DF,MF", "Pos_FW",
+    "Pos_FW,DF", "Pos_FW,MF", "Pos_MF", "Pos_MF,DF", "Pos_MF,FW"
 ]
 
 
@@ -53,12 +52,12 @@ def main():
     print("(Tekan Enter untuk memakai nilai default)\n")
 
     # --- Input Data ---
-    age = get_float("1. Usia pemain", 24)
-    gls = get_float("2. Jumlah Gol (Gls)", 0)
-    ast = get_float("3. Jumlah Assist (Ast)", 0)
-    xg  = get_float("4. Expected Goals (xG)", 0)
-    xa  = get_float("5. Expected Assists (xA)", 0)
-    sca = get_float("6. Shot-Creating Actions (SCA)", 0)
+    age  = get_float("1. Usia pemain", 24)
+    gls  = get_float("2. Jumlah Gol (Gls)", 0)
+    ast  = get_float("3. Jumlah Assist (Ast)", 0)
+    xg   = get_float("4. Expected Goals (xG)", 0)
+    xa   = get_float("5. Expected Assists (xA)", 0)
+    sca  = get_float("6. Shot-Creating Actions (SCA)", 0)
     prgp = get_float("7. Progressive Passes (PrgP)", 0)
 
     print("\n8. Pilih Posisi Pemain:")
@@ -67,41 +66,29 @@ def main():
     print("   3. Forward (FW)")
     print("   4. DF,MF / MF,DF")
     print("   5. FW,MF / MF,FW")
-    pos_choice = input("   Pilihan (1-5, default=2): ").strip() or "2"
+    print("   6. DF,FW / FW,DF")
+    pos_choice = input("   Pilihan (1-6, default=2): ").strip() or "2"
 
     pos_map = {
         "1": "DF",
         "2": "MF",
         "3": "FW",
         "4": "DF,MF",
-        "5": "FW,MF"
+        "5": "FW,MF",
+        "6": "DF,FW"
     }
     pos = pos_map.get(pos_choice, "MF")
 
-    print("\n9. Pilih Liga:")
-    print("   1. Premier League (Inggris)")
-    print("   2. La Liga (Spanyol)")
-    print("   3. Serie A (Italia)")
-    print("   4. Bundesliga (Jerman)")
-    print("   5. Ligue 1 (Prancis)")
-    liga_choice = input("   Pilihan (1-5, default=1): ").strip() or "1"
-
-    liga_map = {
-        "1": "Premier League",
-        "2": "La Liga",
-        "3": "Serie A",
-        "4": "Bundesliga",
-        "5": "Ligue 1"
-    }
-    liga = liga_map.get(liga_choice, "Premier League")
-
-    # --- One-hot Encoding Posisi ---
+    # --- One-hot Encoding Posisi (drop_first=False) ---
     pos_features = {
-        "Pos_DF,FW": 0, "Pos_DF,MF": 0, "Pos_FW": 0, "Pos_FW,DF": 0,
-        "Pos_FW,MF": 0, "Pos_MF": 0, "Pos_MF,DF": 0, "Pos_MF,FW": 0
+        "Pos_DF": 0, "Pos_DF,FW": 0, "Pos_DF,MF": 0,
+        "Pos_FW": 0, "Pos_FW,DF": 0, "Pos_FW,MF": 0,
+        "Pos_MF": 0, "Pos_MF,DF": 0, "Pos_MF,FW": 0
     }
 
-    if pos == "MF":
+    if pos == "DF":
+        pos_features["Pos_DF"] = 1
+    elif pos == "MF":
         pos_features["Pos_MF"] = 1
     elif pos == "FW":
         pos_features["Pos_FW"] = 1
@@ -109,26 +96,8 @@ def main():
         pos_features["Pos_DF,MF"] = 1
     elif pos in ["FW,MF", "MF,FW"]:
         pos_features["Pos_FW,MF"] = 1
-    # DF murni → semua 0 (karena drop_first)
-
-    # --- One-hot Encoding Liga ---
-    # Catatan: Bundesliga adalah kategori baseline (semua 0)
-    liga_features = {
-        "Comp_eng Premier League": 0,
-        "Comp_es La Liga": 0,
-        "Comp_fr Ligue 1": 0,
-        "Comp_it Serie A": 0
-    }
-
-    if liga == "Premier League":
-        liga_features["Comp_eng Premier League"] = 1
-    elif liga == "La Liga":
-        liga_features["Comp_es La Liga"] = 1
-    elif liga == "Ligue 1":
-        liga_features["Comp_fr Ligue 1"] = 1
-    elif liga == "Serie A":
-        liga_features["Comp_it Serie A"] = 1
-    # Bundesliga → semua tetap 0
+    elif pos in ["DF,FW", "FW,DF"]:
+        pos_features["Pos_DF,FW"] = 1
 
     input_data = {
         "Age": age,
@@ -138,8 +107,7 @@ def main():
         "xA": xa,
         "SCA": sca,
         "PrgP": prgp,
-        **pos_features,
-        **liga_features
+        **pos_features
     }
 
     # --- Prediksi ---
@@ -151,7 +119,6 @@ def main():
     print("="*60)
     print(f" Usia pemain          : {age} tahun")
     print(f" Posisi               : {pos}")
-    print(f" Liga                 : {liga}")
     print(f" Gol / Assist         : {gls} / {ast}")
     print(f" xG / xA              : {xg} / {xa}")
     print(f" SCA                  : {sca}")
@@ -162,7 +129,7 @@ def main():
 
     print("\nCatatan:")
     print("- Model dilatih menggunakan data musim 2024/2025")
-    print("- Fitur paling berpengaruh: Usia, SCA, dan Progressive Passes")
+    print("- Fitur paling berpengaruh: Progressive Passes (PrgP), SCA, dan Usia")
     print("- Hasil merupakan estimasi berdasarkan statistik kinerja")
     print()
 
