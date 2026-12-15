@@ -37,6 +37,14 @@ TugasAkhirV2/
 ├── requirements.txt
 └── README.md
 ```
+## Dataset
+
+Penelitian ini menggunakan data sekunder musim kompetisi **2024/2025** untuk pemain *outfield* di lima liga top Eropa (*Premier League*, *La Liga*, *Serie A*, *Bundesliga*, dan *Ligue 1*) yang digabungkan dari dua sumber repositori publik Kaggle:
+
+1. **Statistik Kinerja Pemain (*FBref* 2024/2025):**  
+   [Football Players Stats (2024–2025) — Hubert Sidorowicz](https://www.kaggle.com/datasets/hubertsidorowicz/football-players-stats-2024-2025)
+2. **Riwayat Nilai Pasar Pemain (*Transfermarkt*):**  
+   [Football Data from Transfermarkt — David Cariboo](https://www.kaggle.com/datasets/davidcariboo/player-scores) *(menggunakan `players.csv` dan `player_valuations.csv` dengan cut-off akhir musim per 30 Juni 2025)*
 
 ---
 
